@@ -4,6 +4,7 @@ import { useState, useEffect, useRef, useCallback, useMemo } from 'react'
 import { createPortal } from 'react-dom'
 import { useSession } from 'next-auth/react'
 import { IdealistaLinkIcon } from '../../components/IdealistaLinkIcon'
+import { aUsd, calcularRentabilidad, DOLAR_PESOS, type ResultadoRentabilidad } from '../../lib/rentabilidad'
 import styles from './page.module.css'
 
 
@@ -227,14 +228,19 @@ function getPanelPosFromRow(el: HTMLElement): { top: number; left: number } {
  * Bruta anual del alquiler respecto al precio de compra del piso de la fila (no viene de la BD en la mayoría de anuncios).
  * (alquiler_mes × 12 / precio_compra) × 100
  */
-function rentabilidadBrutaSobreCompraRef(alquiler: Listing, compra: Listing): number | null {
+function rentabilidadSobreCompraRef(alquiler: Listing, compra: Listing): ResultadoRentabilidad | null {
   if (alquiler.type !== 'alquiler' || compra.type !== 'compra') return null
   const m = alquiler.price
   const p = compra.price
   if (typeof m !== 'number' || typeof p !== 'number' || !Number.isFinite(m) || !Number.isFinite(p) || m <= 0 || p <= 0) {
     return null
   }
-  return (m * 12 / p) * 100
+  // Fórmula de la calculadora: todo en dólares (alquileres en pesos al dólar de DOLAR_PESOS)
+  return calcularRentabilidad(aUsd(p, compra.currency), aUsd(m, alquiler.currency))
+}
+
+function rentabilidadBrutaSobreCompraRef(alquiler: Listing, compra: Listing): number | null {
+  return rentabilidadSobreCompraRef(alquiler, compra)?.bruta ?? null
 }
 
 /**
@@ -1494,9 +1500,14 @@ export default function ContactosPage() {
         <span className={styles.similarDialogRent}>Alquiler: {formatPrice(a.price, a.currency)}/mes</span>
         <span
           className={styles.similarDialogProfit}
-          title="Bruta anual: (alquiler mensual × 12) / precio de compra del piso de esta fila"
+          title={`Fórmula de la calculadora, en dólares (al dólar de $${DOLAR_PESOS.toLocaleString('es-AR')}). Bruta: alquiler anual / precio de compra. Neta: descuenta gastos de compra, impuestos, expensas, seguro, mantenimiento y vacancia con los supuestos por defecto.`}
         >
-          Rentabilidad: {formatRentabilidad(rentabilidadBrutaSobreCompraRef(a, refCompra) ?? a.profitabilityRate)}
+          {(() => {
+            const r = rentabilidadSobreCompraRef(a, refCompra)
+            return r
+              ? `Rentabilidad: ${formatRentabilidad(r.bruta)} bruta · ${formatRentabilidad(r.neta)} neta`
+              : `Rentabilidad: ${formatRentabilidad(a.profitabilityRate)}`
+          })()}
         </span>
       </div>
       <IdealistaLinkIcon

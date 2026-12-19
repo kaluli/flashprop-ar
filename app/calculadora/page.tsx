@@ -1,10 +1,11 @@
 'use client'
 
 import { useState, useMemo } from 'react'
+import { DOLAR_PESOS } from '../../lib/rentabilidad'
 import styles from './page.module.css'
 
 /** Todos los cálculos se hacen en dólares; el alquiler en pesos se convierte con el tipo de cambio indicado. */
-const DOLAR_POR_DEFECTO = '1625'
+const DOLAR_POR_DEFECTO = String(DOLAR_PESOS)
 
 function formatMoney(n: number, currency: 'USD' | 'ARS' = 'USD'): string {
   return new Intl.NumberFormat('es-AR', {
