@@ -165,7 +165,8 @@
   margin-bottom: 0.35rem;
 }
 
-.field input {
+.field input,
+.field select {
   width: 100%;
   height: 2.75rem;
   box-sizing: border-box;
@@ -183,10 +184,12 @@
   color: hsl(var(--muted-foreground));
 }
 
+.field select:hover,
 .field input:hover {
   border-color: hsl(var(--border));
 }
 
+.field select:focus,
 .field input:focus {
   outline: none;
   border-color: hsl(var(--ring));
@@ -407,4 +410,12 @@
   .formGrid {
     grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
   }
+}
+
+.field small {
+  display: block;
+  margin-top: 0.35rem;
+  font-size: 0.75rem;
+  color: hsl(var(--muted-foreground));
+  overflow-wrap: anywhere;
 }

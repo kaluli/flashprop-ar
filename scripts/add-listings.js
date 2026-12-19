@@ -14,8 +14,11 @@ const prisma = new PrismaClient()
 ;(async () => {
   const rows = [...new Map(JSON.parse(fs.readFileSync(file, 'utf8')).map(({ pg, ...r }) => [r.link, r])).values()]
   const before = await prisma.listing.count()
-  const r = await prisma.listing.createMany({ data: rows, skipDuplicates: true })
+  // link no es único en el schema: filtramos a mano los que ya están
   const existing = new Set((await prisma.listing.findMany({ select: { link: true } })).map((x) => x.link))
+  const fresh = rows.filter((x) => !existing.has(x.link))
+  console.log('Ya existentes (se omiten):', rows.length - fresh.length)
+  const r = await prisma.listing.createMany({ data: fresh })
   const nbs = [...new Set(rows.map((x) => x.neighborhood).filter(Boolean))]
   const n = nbs.length ? await prisma.neighborhood.createMany({ data: nbs.map((name) => ({ name, province: 'Neuquén' })), skipDuplicates: true }) : { count: 0 }
   console.log({ enArchivo: rows.length, antes: before, insertadas: r.count, barriosNuevos: n.count, despues: await prisma.listing.count() })

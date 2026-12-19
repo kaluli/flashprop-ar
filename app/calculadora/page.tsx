@@ -3,10 +3,13 @@
 import { useState, useMemo } from 'react'
 import styles from './page.module.css'
 
-function formatEuros(n: number): string {
-  return new Intl.NumberFormat('es-ES', {
+/** Todos los cálculos se hacen en dólares; el alquiler en pesos se convierte con el tipo de cambio indicado. */
+const DOLAR_POR_DEFECTO = '1625'
+
+function formatMoney(n: number, currency: 'USD' | 'ARS' = 'USD'): string {
+  return new Intl.NumberFormat('es-AR', {
     style: 'currency',
-    currency: 'EUR',
+    currency,
     maximumFractionDigits: 0,
     minimumFractionDigits: 0,
   }).format(n)
@@ -26,8 +29,10 @@ function cuotaHipotecaria(principal: number, interesAnual: number, anos: number)
 }
 
 export default function CalculadoraPage() {
-  const [precioCompra, setPrecioCompra] = useState<string>('180000')
-  const [alquilerMensual, setAlquilerMensual] = useState<string>('1000')
+  const [precioCompra, setPrecioCompra] = useState<string>('90000')
+  const [alquilerMensual, setAlquilerMensual] = useState<string>('600000')
+  const [alquilerMoneda, setAlquilerMoneda] = useState<'ARS' | 'USD'>('ARS')
+  const [dolar, setDolar] = useState<string>(DOLAR_POR_DEFECTO)
   const [reformaInicial, setReformaInicial] = useState<string>('0')
   const [conHipoteca, setConHipoteca] = useState<boolean>(false)
 
@@ -43,7 +48,10 @@ export default function CalculadoraPage() {
   const [vacanciaPct, setVacanciaPct] = useState<string>('5')
 
   const precio = parseFloat(precioCompra) || 0
-  const alquiler = parseFloat(alquilerMensual) || 0
+  const alquilerInput = parseFloat(alquilerMensual) || 0
+  const dolarValor = parseFloat(dolar) || 0
+  // Alquiler en pesos -> dólares al tipo de cambio indicado
+  const alquiler = alquilerMoneda === 'ARS' ? (dolarValor > 0 ? alquilerInput / dolarValor : 0) : alquilerInput
   const reforma = parseFloat(reformaInicial) || 0
   const entradaP = parseFloat(entradaPct) || 0
   const interes = parseFloat(tipoInteres) || 0
@@ -163,7 +171,7 @@ export default function CalculadoraPage() {
           </h2>
           <div className={styles.formGrid}>
             <div className={styles.field}>
-              <label>Precio de compra (€)</label>
+              <label>Precio de compra (US$)</label>
               <input
                 type="number"
                 value={precioCompra}
@@ -173,17 +181,42 @@ export default function CalculadoraPage() {
               />
             </div>
             <div className={styles.field}>
-              <label>Alquiler mensual esperado (€)</label>
+              <label>Moneda del alquiler</label>
+              <select
+                value={alquilerMoneda}
+                onChange={(e) => setAlquilerMoneda(e.target.value as 'ARS' | 'USD')}
+              >
+                <option value="ARS">Pesos (ARS)</option>
+                <option value="USD">Dólares (US$)</option>
+              </select>
+            </div>
+            <div className={styles.field}>
+              <label>Alquiler mensual esperado ({alquilerMoneda === 'ARS' ? '$' : 'US$'})</label>
               <input
                 type="number"
                 value={alquilerMensual}
                 onChange={(e) => setAlquilerMensual(e.target.value)}
                 min="0"
-                step="50"
+                step={alquilerMoneda === 'ARS' ? '10000' : '50'}
               />
+              {alquilerMoneda === 'ARS' && (
+                <small>≈ {formatMoney(alquiler)} por mes al dólar de ${dolarValor.toLocaleString('es-AR')}</small>
+              )}
             </div>
+            {alquilerMoneda === 'ARS' && (
+              <div className={styles.field}>
+                <label>Cotización del dólar ($ por US$)</label>
+                <input
+                  type="number"
+                  value={dolar}
+                  onChange={(e) => setDolar(e.target.value)}
+                  min="0"
+                  step="5"
+                />
+              </div>
+            )}
             <div className={styles.field}>
-              <label>Reforma inicial (€)</label>
+              <label>Reforma inicial (US$)</label>
               <input
                 type="number"
                 value={reformaInicial}
@@ -250,7 +283,7 @@ export default function CalculadoraPage() {
           <h2 id="calc-supuestos-title" className={styles.cardTitle}>
             Supuestos usados
           </h2>
-          <p className={styles.intro}>Puedes modificar estos valores. Se usan para calcular gastos anuales.</p>
+          <p className={styles.intro}>Valores en dólares. Puedes modificar estos valores. Se usan para calcular gastos anuales.</p>
           <div className={styles.formGrid}>
             <div className={styles.field}>
               <label>Gastos de compra (%)</label>
@@ -264,7 +297,7 @@ export default function CalculadoraPage() {
               />
             </div>
             <div className={styles.field}>
-              <label>IBI anual (€)</label>
+              <label>Impuesto inmobiliario anual (US$)</label>
               <input
                 type="number"
                 value={ibiAnual}
@@ -274,7 +307,7 @@ export default function CalculadoraPage() {
               />
             </div>
             <div className={styles.field}>
-              <label>Comunidad mensual (€)</label>
+              <label>Expensas mensuales (US$)</label>
               <input
                 type="number"
                 value={comunidadMensual}
@@ -284,7 +317,7 @@ export default function CalculadoraPage() {
               />
             </div>
             <div className={styles.field}>
-              <label>Seguro anual (€)</label>
+              <label>Seguro anual (US$)</label>
               <input
                 type="number"
                 value={seguroAnual}
@@ -325,31 +358,34 @@ export default function CalculadoraPage() {
           <div className={styles.resultsGrid}>
             <div className={styles.resultCard}>
               <span className={styles.resultLabel}>Ingreso anual bruto</span>
-              <span className={styles.resultValue}>{formatEuros(resultado.ingresoAnualBruto)}</span>
+              <span className={styles.resultValue}>{formatMoney(resultado.ingresoAnualBruto)}</span>
               <span className={styles.resultHint}>Alquiler anual antes de gastos</span>
             </div>
             <div className={styles.resultCard}>
               <span className={styles.resultLabel}>Gastos anuales totales</span>
-              <span className={styles.resultValue}>{formatEuros(resultado.gastosAnualesTotales)}</span>
-              <span className={styles.resultHint}>IBI, comunidad, seguro, mantenimiento, vacancia</span>
+              <span className={styles.resultValue}>{formatMoney(resultado.gastosAnualesTotales)}</span>
+              <span className={styles.resultHint}>Impuestos, expensas, seguro, mantenimiento, vacancia</span>
             </div>
             <div className={styles.resultCard}>
               <span className={styles.resultLabel}>Ingreso anual neto (antes de hipoteca)</span>
-              <span className={styles.resultValue}>{formatEuros(resultado.ingresoAnualNetoAntesHipoteca)}</span>
+              <span className={styles.resultValue}>{formatMoney(resultado.ingresoAnualNetoAntesHipoteca)}</span>
               <span className={styles.resultHint}>Lo que entra menos gastos</span>
             </div>
             {conHipoteca && (
               <div className={styles.resultCardCuota}>
                 <span className={styles.resultLabel}>Cuota hipotecaria mensual</span>
-                <span className={styles.resultValue}>{formatEuros(resultado.cuotaMensual)}</span>
+                <span className={styles.resultValue}>{formatMoney(resultado.cuotaMensual)}</span>
               </div>
             )}
             <div className={styles.resultCardCashflow}>
               <span className={styles.resultLabel}>Cashflow mensual</span>
               <span className={`${styles.resultValue} ${resultado.cashflowMensual < 0 ? styles.negative : ''}`}>
-                {formatEuros(resultado.cashflowMensual)}
+                {formatMoney(resultado.cashflowMensual)}
               </span>
-              <span className={styles.resultHint}>Lo que te queda cada mes</span>
+              <span className={styles.resultHint}>
+                Lo que te queda cada mes
+                {dolarValor > 0 && ` (≈ ${formatMoney(resultado.cashflowMensual * dolarValor, 'ARS')} al dólar de $${dolarValor.toLocaleString('es-AR')})`}
+              </span>
             </div>
             <div className={styles.metricsGrid}>
               <div className={styles.metricCard}>

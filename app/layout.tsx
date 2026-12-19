@@ -1,9 +1,10 @@
-import type { Metadata } from 'next'
+import type { Metadata, Viewport } from 'next'
 import './globals.css'
 import { MobileNavProvider } from '@/components/MobileAppNav'
 import { AppTopHeader } from '@/components/AppTopHeader'
 import { AppSiteFooter } from '@/components/AppSiteFooter'
 import { Providers } from '@/components/Providers'
+import { NoZoom } from '@/components/NoZoom'
 
 // Evitar que el build pre-renderice páginas que usan la API/DB (falla en Vercel si la DB no está disponible en build)
 export const dynamic = 'force-dynamic'
@@ -11,6 +12,15 @@ export const dynamic = 'force-dynamic'
 export const metadata: Metadata = {
   title: 'FlashProp',
   description: 'Real Estate Manager',
+}
+
+// Sin zoom del usuario (decisión de producto, reduce accesibilidad WCAG 1.4.4). Ver también NoZoom y globals.css.
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  maximumScale: 1,
+  userScalable: false,
+  viewportFit: 'cover',
 }
 
 export default function RootLayout({
@@ -34,6 +44,7 @@ export default function RootLayout({
         />
       </head>
       <body className="min-h-screen font-sans antialiased">
+        <NoZoom />
         <div className="app-root">
           <Providers>
             <MobileNavProvider>

@@ -283,3 +283,13 @@
   outline-offset: 2px;
   border-radius: 4px;
 }
+
+
+/* Móvil: sin zoom ni scroll horizontal (solo < 768 px; escritorio no cambia). */
+@media (max-width: 767px) {
+  html, body, *, *::before, *::after { touch-action: pan-x pan-y; }
+  /* iOS hace zoom al enfocar campos con menos de 16 px */
+  input, select, textarea { font-size: 16px !important; }
+  /* Red de seguridad: los desbordes se arreglan en cada componente */
+  body { overflow-x: hidden; }
+}
