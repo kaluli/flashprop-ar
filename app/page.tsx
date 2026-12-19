@@ -390,6 +390,9 @@ export default function Home() {
     }).format(price)
   }
 
+  // Alquiler se promedia solo en pesos; compra/todos en dólares
+  const statsCurrency = selectedType === 'alquiler' ? 'ARS' : 'USD'
+
   return (
     <div className={styles.container}>
       <div className={styles.content}>
@@ -745,10 +748,10 @@ export default function Home() {
 
               <div className={styles.statBox}>
                 <div className={styles.statLabel}>Precio promedio</div>
-                <div className={styles.statValue}>{formatPrice(stats.avgPrice)}</div>
+                <div className={styles.statValue}>{formatPrice(stats.avgPrice, statsCurrency)}</div>
                 {stats.minPrice > 0 && stats.maxPrice > 0 && (
                   <div className={styles.statRange}>
-                    {formatPrice(stats.minPrice)} - {formatPrice(stats.maxPrice)}
+                    {formatPrice(stats.minPrice, statsCurrency)} - {formatPrice(stats.maxPrice, statsCurrency)}
                   </div>
                 )}
               </div>
@@ -879,10 +882,10 @@ export default function Home() {
                             <div className={styles.neighborhoodMetaGrid}>
                               <div className={styles.neighborhoodMetaCell}>
                                 <span className={styles.neighborhoodMetaLabel}>Precio medio</span>
-                                <span className={styles.neighborhoodMetaValue}>{formatPrice(data.avgPrice)}</span>
+                                <span className={styles.neighborhoodMetaValue}>{formatPrice(data.avgPrice, statsCurrency)}</span>
                                 {selectedType !== 'all' && (
                                   <span className={styles.neighborhoodMetaRange}>
-                                    {formatPrice(data.minPrice)} – {formatPrice(data.maxPrice)}
+                                    {formatPrice(data.minPrice, statsCurrency)} – {formatPrice(data.maxPrice, statsCurrency)}
                                   </span>
                                 )}
                               </div>

@@ -55,6 +55,7 @@ export async function GET(request: NextRequest) {
         rooms: true,
         neighborhood: true,
         type: true,
+        currency: true,
       },
     })
 
@@ -77,10 +78,11 @@ export async function GET(request: NextRequest) {
     }
 
     // Precio promedio: siempre sobre compra (nunca alquiler ni mezcla), salvo filtro explícito de alquiler.
+    // Alquiler: se promedia solo en ARS (moneda dominante); los de USD van aparte (avgPriceAlquilerUsd).
     const priceSourceListings =
       !type || type === 'all' || type === 'compra'
         ? listings.filter((l) => l.type === 'compra')
-        : listings
+        : listings.filter((l) => l.currency === 'ARS')
     const prices = priceSourceListings.map((l) => l.price).filter((p) => p > 0)
     const surfaces = listings.map((l) => l.surface).filter((s): s is number => s !== null && s > 0)
     const rooms = listings.map((l) => l.rooms).filter((r): r is number => r !== null && r >= 0)
@@ -90,10 +92,19 @@ export async function GET(request: NextRequest) {
     const maxPrice = prices.length > 0 ? Math.max(...prices) : 0
 
     let avgPriceAlquiler: number | null = null
+    let avgPriceAlquilerUsd: number | null = null
     let avgPriceCompra: number | null = null
-    
+
+    const alquilerUsdPrices = listings
+      .filter((l) => l.type === 'alquiler' && l.currency === 'USD')
+      .map((l) => l.price)
+      .filter((p) => p > 0)
+    if (alquilerUsdPrices.length > 0) {
+      avgPriceAlquilerUsd = alquilerUsdPrices.reduce((a, b) => a + b, 0) / alquilerUsdPrices.length
+    }
+
     if (!type || type === 'all') {
-      const alquilerPrices = listings.filter((l) => l.type === 'alquiler').map((l) => l.price).filter((p) => p > 0)
+      const alquilerPrices = listings.filter((l) => l.type === 'alquiler' && l.currency === 'ARS').map((l) => l.price).filter((p) => p > 0)
       const compraPrices = prices
       
       if (alquilerPrices.length > 0) {
@@ -132,13 +143,14 @@ export async function GET(request: NextRequest) {
       const neighborhoodPriceListings =
         !type || type === 'all' || type === 'compra'
           ? neighborhoodListings.filter((l) => l.type === 'compra')
-          : neighborhoodListings
+          : neighborhoodListings.filter((l) => l.currency === 'ARS')
       const neighborhoodPrices = neighborhoodPriceListings.map((l) => l.price).filter((p) => p > 0)
       const neighborhoodSurfaces = neighborhoodListings.map((l) => l.surface).filter((s): s is number => s !== null && s > 0)
       const neighborhoodRooms = neighborhoodListings.map((l) => l.rooms).filter((r): r is number => r !== null && r >= 0)
 
       // Separar alquiler y compra
-      const alquilerListings = neighborhoodListings.filter((l) => l.type === 'alquiler')
+      // Rentabilidad: solo alquileres en USD (comparables con la compra en USD); los de ARS se excluyen.
+      const alquilerListings = neighborhoodListings.filter((l) => l.type === 'alquiler' && l.currency === 'USD')
       const compraListings = neighborhoodListings.filter((l) => l.type === 'compra')
 
       // Calcular rentabilidad comparando alquiler vs compra por habitaciones
@@ -223,6 +235,7 @@ export async function GET(request: NextRequest) {
         minPrice,
         maxPrice,
         avgPriceAlquiler: avgPriceAlquiler !== null ? Math.round(avgPriceAlquiler * 100) / 100 : null,
+        avgPriceAlquilerUsd: avgPriceAlquilerUsd !== null ? Math.round(avgPriceAlquilerUsd * 100) / 100 : null,
         avgPriceCompra: avgPriceCompra !== null ? Math.round(avgPriceCompra * 100) / 100 : null,
         avgSurface: Math.round(avgSurface * 100) / 100,
         minSurface,
